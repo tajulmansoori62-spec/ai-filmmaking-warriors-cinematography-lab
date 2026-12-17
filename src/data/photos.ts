@@ -1,0 +1,33 @@
+/** Real reference photos (public/photos) per technique. Several photos = manual prev/next. */
+export const PHOTOS: Record<string, string[]> = {
+  'low-angle': ['low-angle-1'],
+  'high-angle': ['high-angle-1', 'high-angle-2'],
+  'eye-level': ['eye-level-1'],
+  ots: ['ots-2', 'ots-1'],
+  overhead: ['overhead-1'],
+  'dutch-angle': ['dutch-angle-1'],
+  'worms-eye': ['worms-eye-1', 'worms-eye-2'],
+  'birds-eye': ['birds-eye-1'],
+  ews: ['ews-1'],
+  wide: ['wide-1'],
+  mws: ['mws-1', 'mws-2'],
+  ms: ['ms-1'],
+  mcu: ['mcu-1'],
+  cu: ['cu-1', 'cu-2'],
+  ecu: ['ecu-1', 'ecu-2'],
+  insert: ['insert-1'],
+  // Restaurant scene (3D renders + a film example)
+  single: ['single-1'],
+  'clean-single': ['clean-single-1', 'clean-single-2'],
+  // Camera Framing Lab: renders of the same event venue and cast, then extra examples
+  'fr-single': ['fr-single-1'],
+  'two-shot': ['two-shot-1'],
+  'three-shot': ['three-shot-1'],
+  'four-shot': ['four-shot-1'],
+  'five-shot': ['five-shot-1'],
+  'crowd-shot': ['crowd-shot-1'],
+  'pov-shot': ['pov-shot-1'],
+  'fr-ots': ['fr-ots-1', 'ots-2', 'ots-1'],
+  'dirty-single': ['dirty-single-1', 'single-1'],
+  'fr-clean-single': ['fr-clean-single-1', 'clean-single-2', 'clean-single-1'],
+};
