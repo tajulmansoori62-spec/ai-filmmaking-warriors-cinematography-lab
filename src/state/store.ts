@@ -7,6 +7,10 @@ export type AppMode = 'home' | 'presentation' | 'simulation';
 export type ViewMode = 'split' | 'workspace' | 'live';
 export type ControlMode = 'auto' | 'manual';
 export type RigMode = 'tripod' | 'free';
+/** Screen elements the student can hide to keep the views clear. */
+export type UiPart = 'info' | 'dock' | 'hud' | 'titles' | 'overlayText' | 'overlay' | 'cards';
+export type UiVis = Record<UiPart, boolean>;
+const UI_ALL: UiVis = { info: true, dock: true, hud: true, titles: true, overlayText: true, overlay: true, cards: true };
 
 interface SimState {
   mode: AppMode;
@@ -31,6 +35,10 @@ interface SimState {
   crowdCount: number;
   /** Composition Lab: subject placement, light look, layers and guide toggles. Null outside the lab. */
   comp: CompState | null;
+  /** Which screen elements are visible. */
+  ui: UiVis;
+  /** Clean View: everything but the 3D workspace and the camera image is hidden. */
+  clean: boolean;
 
   setMode: (m: AppMode) => void;
   setSlide: (i: number) => void;
@@ -55,6 +63,9 @@ interface SimState {
   resetCast: () => void;
   setCrowd: (n: number) => void;
   setComp: (patch: Partial<CompState>) => void;
+  toggleUi: (k: UiPart) => void;
+  showAllUi: () => void;
+  toggleClean: (on?: boolean) => void;
 }
 
 const layoutFor = (id: string | null) => (FRAMING_LAYOUTS[id ?? ''] ?? []).map((m) => ({ ...m }));
@@ -82,6 +93,8 @@ export const useSim = create<SimState>((set, get) => ({
   cast: [],
   crowdCount: CROWD_DEFAULT,
   comp: null,
+  ui: { ...UI_ALL },
+  clean: false,
 
   setMode: (mode) => set({ mode }),
   setSlide: (i) => set({ slide: Math.max(0, Math.min(TOTAL_SLIDES - 1, i)) }),
@@ -108,6 +121,9 @@ export const useSim = create<SimState>((set, get) => ({
       selectedId: s.selectedId?.startsWith('cast-') || s.selectedId?.startsWith('depth-') ? null : s.selectedId,
     })),
   setViewMode: (viewMode) => set({ viewMode }),
+  toggleUi: (k) => set((s) => ({ ui: { ...s.ui, [k]: !s.ui[k] } })),
+  showAllUi: () => set({ ui: { ...UI_ALL }, clean: false, showLabels: true }),
+  toggleClean: (on) => set((s) => ({ clean: on ?? !s.clean })),
   setControlMode: (controlMode) => set({ controlMode }),
   setRigMode: (rigMode) => set({ rigMode }),
   toggleLabels: () => set((s) => ({ showLabels: !s.showLabels })),

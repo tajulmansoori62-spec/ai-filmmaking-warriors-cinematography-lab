@@ -1,6 +1,6 @@
 // MODE 02 — Interactive 3D Cinematography Simulation
 import { Suspense, lazy, useEffect, useMemo } from 'react';
-import { ArrowLeftCircle, Columns2, Eye, EyeOff, Grid3x3, MousePointerClick, MonitorPlay, Box, Lamp, Users } from 'lucide-react';
+import { ArrowLeftCircle, Columns2, MousePointerClick, MonitorPlay, Box, Lamp, Users } from 'lucide-react';
 import { useSim, type ViewMode } from '../../state/store';
 import { PRESETS, PRESET_MAP } from '../../data/presets';
 import { layout, setHighlight, clearHighlight } from '../../three/registry';
@@ -12,6 +12,7 @@ import { AnnotationSystem } from './AnnotationSystem';
 import { makeTapSelect } from './ObjectSelection';
 import { FramingCompare } from './FramingLabUI';
 import { CompStrip } from './CompLabUI';
+import { CleanBar, DisplayMenu, toggleFullscreen } from './DisplayControls';
 import '../../state/comp';
 
 const ThreeDScene = lazy(() => import('./ThreeDScene'));
@@ -37,7 +38,17 @@ function useKeyboard() {
       if (e.key === 'Shift') setFast(true);
       if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.code === 'Escape') {
-        useSim.getState().select(null);
+        const st = useSim.getState();
+        if (st.clean) st.toggleClean(false);
+        else st.select(null);
+        return;
+      }
+      if (e.code === 'KeyH' && !e.repeat) {
+        useSim.getState().toggleClean();
+        return;
+      }
+      if (e.code === 'KeyF' && !e.repeat) {
+        toggleFullscreen();
         return;
       }
       const a = KEYMAP[e.code];
@@ -77,17 +88,15 @@ export default function Simulation() {
   const setViewMode = useSim((s) => s.setViewMode);
   const presetId = useSim((s) => s.presetId);
   const setPreset = useSim((s) => s.setPreset);
-  const showLabels = useSim((s) => s.showLabels);
-  const toggleLabels = useSim((s) => s.toggleLabels);
   const interaction = useSim((s) => s.interaction);
   const toggleInteraction = useSim((s) => s.toggleInteraction);
-  const showGuides = useSim((s) => s.showGuides);
-  const toggleGuides = useSim((s) => s.toggleGuides);
   const secondActor = useSim((s) => s.secondActor);
   const toggleSecondActor = useSim((s) => s.toggleSecondActor);
   const showEquipment = useSim((s) => s.showEquipment);
   const toggleEquipment = useSim((s) => s.toggleEquipment);
   const selectedId = useSim((s) => s.selectedId);
+  const ui = useSim((s) => s.ui);
+  const clean = useSim((s) => s.clean);
   const backToPresentation = useSim((s) => s.backToPresentation);
   const returnSlide = useSim((s) => s.returnSlide);
   const tap = useMemo(() => makeTapSelect('workspace'), []);
@@ -112,7 +121,16 @@ export default function Simulation() {
   const preset = presetId ? PRESET_MAP[presetId] : null;
 
   return (
-    <div className={`sim view-${viewMode}`}>
+    <div
+      className={[
+        'sim',
+        `view-${viewMode}`,
+        clean && 'clean',
+        ...(Object.keys(ui) as (keyof typeof ui)[]).filter((k) => !ui[k]).map((k) => `hide-${k}`),
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <div className="sim-toolbar">
         <button className="btn btn-primary" onClick={backToPresentation} title={`Slide ${(returnSlide ?? 0) + 1} par wapas jao`}>
           <ArrowLeftCircle size={16} /> Back to Presentation
@@ -175,14 +193,8 @@ export default function Simulation() {
           ))}
         </div>
         <div className="toolbar-right">
-          <button className={`toggle ${showLabels ? 'on' : ''}`} onClick={toggleLabels}>
-            {showLabels ? <Eye size={15} /> : <EyeOff size={15} />} {showLabels ? 'Hide Labels' : 'Show Labels'}
-          </button>
           <button className={`toggle ${interaction ? 'on' : ''}`} onClick={toggleInteraction} aria-pressed={interaction}>
             <MousePointerClick size={15} /> Object Interaction: {interaction ? 'ON' : 'OFF'}
-          </button>
-          <button className={`toggle ${showGuides ? 'on' : ''}`} onClick={toggleGuides} aria-pressed={showGuides}>
-            <Grid3x3 size={15} /> Guides
           </button>
           <button className={`toggle ${showEquipment ? 'on' : ''}`} onClick={toggleEquipment} aria-pressed={showEquipment}>
             <Lamp size={15} /> {showEquipment ? 'Hide Equipment' : 'Show Equipment'}
@@ -190,6 +202,8 @@ export default function Simulation() {
           <button className={`toggle ${secondActor ? 'on' : ''}`} onClick={toggleSecondActor} aria-pressed={secondActor}>
             <Users size={15} /> 2nd Actor: {secondActor ? 'ON' : 'OFF'}
           </button>
+          <div className="tool-sep" />
+          <DisplayMenu />
         </div>
       </div>
 
@@ -220,6 +234,8 @@ export default function Simulation() {
             <CompStrip />
           </div>
         </section>
+
+        <CleanBar />
 
         <aside className="side-col">
           <LiveCameraView />
