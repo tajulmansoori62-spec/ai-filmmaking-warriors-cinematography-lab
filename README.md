@@ -1,6 +1,6 @@
 # AI Filmmaking Warriors — Day 02: Cinematography Lab
 
-An interactive presentation (40 slides) plus a real-time 3D cinematography studio that teaches **Camera Angles, Shot Sizes, Camera Framing and Composition & Visual Storytelling**.
+An interactive presentation (74 slides) plus a real-time 3D cinematography studio that teaches **Camera Angles, Shot Sizes, Camera Framing, Composition & Visual Storytelling and Camera Movement**.
 
 ## Run
 
@@ -13,10 +13,12 @@ npm run preview    # serve the build
 
 ## Modes
 
-- **Presentation**: 40 slides on a fixed 1920×1080 stage that scales to any screen. Navigate with ← / →, PageUp/PageDown, Space, the progress bar, or the Prev/Next buttons. Fullscreen and Exit Presentation are in the bottom bar.
+- **Presentation**: 74 slides on a fixed 1920×1080 stage that scales to any screen. Navigate with ← / →, PageUp/PageDown, Space, the progress bar, or the Prev/Next buttons. Fullscreen and Exit Presentation are in the bottom bar.
 - **3D Simulation**: a studio, a restaurant set, an event venue (Framing Lab) and a lakeside park (Composition Lab: Rule of Thirds, Center vs Off-Center, Breathing Space, Leading Lines, Visual Depth, Fourth Wall, Visual Storytelling). The studio is a procedural sound stage with a cinema camera on a fluid-head tripod, an actor, key/fill/back lights with softboxes, a cyclorama and set props.
   - **Live Camera View** is rendered by the virtual cinema camera itself (render target → physical depth-of-field + exposure shader). It also feeds the camera's on-board monitor and the director's monitor in the scene.
   - Views: Workspace, Live Camera and Split (the default).
+  - **Camera Movement Lab** (park set): Pan, Tilt, Zoom, Dolly, Truck, Pedestal, Tracking, Arc, Dolly Zoom, Crane, Jib and Drone, each with its real rig (tripod, dolly + rails, pedestal, crane, jib, drone), Play / Pause / Reset, speed, a time scrubber and both directions. **Compare** runs Pan vs Truck, Zoom vs Dolly, Tilt vs Pedestal, Crane vs Jib and Drone vs Crane in sync (the second rig is a gold ghost in the workspace; Live View A/B), and Tracking vs Truck one after the other.
+  - **Display** menu: show / hide All Text (T), Annotations, Camera Path, Camera HUD (off by default), Grid & Helper Lines, Equipment, and the interface panels. **Clean Cinematic View** (V) hides every overlay in one click and keeps the character, set, lighting, movement and live view; leaving it restores the previous choices. **Only Views** (H) hides all panels; F = fullscreen. Choices persist across techniques and when you leave and re-open the lab, and Reset never changes them. No text is ever drawn into the 3D render.
   - Every slide's **GO TO 3D SIMULATION** button opens the matching preset with an automatic camera move. **Back to Presentation** returns to the slide you came from.
 
 ## Controls
@@ -46,7 +48,7 @@ src/
   data/presets.ts         16 camera-angle / shot-size presets + Hinglish explanations
   data/objects.ts         info for every selectable 3D object
   three/                  procedural textures, PBR materials, registries (anchors, selection)
-  components/presentation Presentation, SlideRenderer (15 slides), SlideNavigation, Visuals
+  components/presentation Presentation, SlideRenderer (all slides), MoveSlides + MoveVisuals (Camera Movement section), SlideNavigation, Visuals
   components/simulation   Simulation, ThreeDScene, CinemaCamera, Subject, StudioLights,
                           StudioEnvironment, RenderPipeline (+ dofShader), CameraController,
                           LiveCameraView, ObjectSelection, AnnotationSystem,

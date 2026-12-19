@@ -184,7 +184,7 @@ export function animateRig(target: RigValues, duration: number, rigMode: 'tripod
 }
 
 /** Runs a demo timeline as the one automatic animation (stopped by any manual input). */
-export function runDemoTimeline(build: (tl: gsap.core.Timeline) => void) {
+export function runDemoTimeline(build: (tl: gsap.core.Timeline) => void): gsap.core.Timeline {
   stopAuto();
   const s = useSim.getState();
   s.setControlMode('auto');
@@ -197,10 +197,16 @@ export function runDemoTimeline(build: (tl: gsap.core.Timeline) => void) {
   });
   build(tl);
   tween = tl;
+  return tl;
 }
 
-/** Composition Lab presets are applied by the composition controller (it solves the framing). */
-export const presetHooks: { play: ((id: string) => boolean) | null } = { play: null };
+/** The running automatic animation (to change its speed). */
+export function currentTimeline() {
+  return tween;
+}
+
+/** Lab controllers (Composition, Camera Movement) can take over playPreset for their own ids. */
+export const presetHooks: { list: ((id: string) => boolean)[] } = { list: [] };
 
 function setRigInstant(v: RigValues) {
   Object.assign(rig, v);
@@ -212,7 +218,7 @@ export function neutralValues() {
 
 /** Auto demo for a preset. fromNeutral = start from the neutral setup so the move is always visible. */
 export function playPreset(id: string | null, opts: { fromNeutral?: boolean; duration?: number } = {}) {
-  if (id && presetHooks.play?.(id)) return;
+  if (id && presetHooks.list.some((h) => h(id))) return;
   const p: Preset | undefined = id ? PRESET_MAP[id] : undefined;
   const target = p ? presetValues(p) : neutralValues();
   const mode = p ? p.rigMode : 'tripod';

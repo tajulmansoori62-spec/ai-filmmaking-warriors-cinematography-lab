@@ -1,28 +1,11 @@
-// The 40 slides. Headings in English, explanations in Roman Hinglish.
+// The 74 slides. Headings in English, explanations in Roman Hinglish.
 import { useState, type ReactNode } from 'react';
 import { Clapperboard, Compass, Eye, Film, Focus, Lightbulb, MoveRight, Sparkles, Target, Video } from 'lucide-react';
 import { useSim } from '../../state/store';
 import { asset } from '../../assetUrl';
 import { AngleDiagram, FilmStrip, Reel, ShotLadder, Still, ViewpointDiagram } from './Visuals';
-
-function SimButton({ preset, label }: { preset: string; label: string }) {
-  const openSimulation = useSim((s) => s.openSimulation);
-  const slide = useSim((s) => s.slide);
-  return (
-    <button className="sim-btn" onClick={() => openSimulation(preset, slide)}>
-      <Video size={18} />
-      <span>
-        GO TO 3D SIMULATION
-        <small>{label}</small>
-      </span>
-      <MoveRight size={18} />
-    </button>
-  );
-}
-
-function Eyebrow({ children }: { children: ReactNode }) {
-  return <div className="eyebrow r1">{children}</div>;
-}
+import { Eyebrow, SimButton } from './SlideKit';
+import * as MV from './MoveSlides';
 
 function Def({ term, children }: { term: string; children: ReactNode }) {
   return (
@@ -61,7 +44,7 @@ function S01() {
       </div>
       <div className="s01-meta r5">
         <span>MAIN TOPIC</span>
-        <strong>Camera Angles, Shot Sizes, Framing &amp; Composition</strong>
+        <strong>Camera Angles, Shot Sizes, Framing, Composition &amp; Movement</strong>
       </div>
       <FilmStrip className="bottom-strip" />
     </div>
@@ -74,7 +57,7 @@ const GOALS = [
   { icon: <Compass />, t: 'Learning Different Camera Angles', d: 'Low, High, Eye Level, Overhead, Dutch, Worm\'s Eye aur Bird\'s Eye: sab practically dekhenge.' },
   { icon: <Focus />, t: 'Understanding Shot Sizes & Framing', d: 'Subject kitna bada dikhe, aur frame mein kaun-kaun ho: Single se Crowd Shot tak.' },
   { icon: <Eye />, t: 'Composition & Visual Storytelling', d: 'Rule of Thirds, Breathing Space, Leading Lines, Depth aur Fourth Wall se kahani kehna.' },
-  { icon: <Sparkles />, t: 'How Perspective Changes Emotion', d: 'Same scene, alag angle, aur audience ki feeling poori tarah badal jati hai.' },
+  { icon: <Sparkles />, t: 'Camera Movement & Its Psychology', d: 'Pan se Drone tak 12 movements: kya badalta hai, kya fixed rehta hai, aur audience kya feel karti hai.' },
   { icon: <Clapperboard />, t: "Developing a Director's Mindset", d: 'Har shot ke peeche ek purpose hona chahiye. Bina reason ke koi shot nahi.' },
 ];
 function S02() {
@@ -1194,12 +1177,13 @@ function S14() {
     { icon: <Focus />, t: 'Shot Size', q: 'How much of the subject are we seeing?', h: 'Frame mein subject kitna bada hai.' },
     { icon: <Target />, t: 'Camera Framing', q: 'Who is inside the frame and how?', h: 'Frame ke andar kaun hai aur kaise placed hai.' },
     { icon: <Eye />, t: 'Composition', q: 'How is everything arranged to tell the story?', h: 'Thirds, space, lines, depth aur Fourth Wall se audience ki feeling.' },
+    { icon: <Video />, t: 'Camera Movement', q: 'How does the camera guide what we discover?', h: 'Pan, Dolly, Truck, Crane, Drone: movement se dikhana, reveal karna aur feel karwana.' },
   ];
   return (
     <div className="slide s14">
       <header className="s-head">
         <Eyebrow>FINAL SUMMARY</Eyebrow>
-        <h2 className="title r2">Four Fundamentals of Cinematography</h2>
+        <h2 className="title r2">Five Fundamentals of Cinematography</h2>
       </header>
       <div className="s14-cols">
         {items.map((it, i) => (
@@ -1276,6 +1260,12 @@ export const SLIDES: { title: string; render: () => JSX.Element }[] = [
   { title: 'Composition & Visual Storytelling', render: SCStory },
   { title: 'AI Image Generator vs AI Filmmaker', render: SCPrompt },
   { title: 'Composition Recap', render: SCRecap },
+  { title: 'Camera Movement', render: MV.MVIntro },
+  { title: 'The Psychology Behind Camera Movements', render: MV.MVPsych },
+  ...MV.MOVE_SLIDES,
+  ...MV.COMPARE_SLIDES,
+  { title: 'One Movement — Different Purposes', render: MV.MVSame },
+  { title: 'Camera Movement Recap', render: MV.MVRecap },
   { title: "The Director's Mindset", render: S13 },
   { title: 'Final Summary', render: S14 },
   { title: 'Thank You', render: S15 },

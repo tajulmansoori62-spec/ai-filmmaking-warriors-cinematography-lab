@@ -1,16 +1,40 @@
 import { create } from 'zustand';
 import { needsSecondActor } from '../data/presets';
 import { compStateFor, isCompMode, type CompState } from '../data/composition';
+import { MOVE_MAP, isMoveId } from '../data/movements';
 import { AVATARS, CROWD_DEFAULT, CROWD_MAX, CROWD_MIN, CROWD_STEP, FRAMING_LAYOUTS, type CastMember } from '../data/framing';
 
 export type AppMode = 'home' | 'presentation' | 'simulation';
 export type ViewMode = 'split' | 'workspace' | 'live';
 export type ControlMode = 'auto' | 'manual';
 export type RigMode = 'tripod' | 'free';
-/** Screen elements the student can hide to keep the views clear. */
-export type UiPart = 'info' | 'dock' | 'hud' | 'titles' | 'overlayText' | 'overlay' | 'cards';
+/** Camera Movement Lab UI state (the per-frame time lives in state/moves.ts). */
+export interface MoveUi {
+  variant: string;
+  /** comparison pair id, or null */
+  pair: string | null;
+  /** in a comparison: which movement the Live Camera View shows */
+  live: 'a' | 'b';
+  speed: number;
+}
+/** Interface panels (layout) the student can hide to give the views more space. */
+export type UiPart = 'info' | 'dock' | 'titles' | 'cards';
 export type UiVis = Record<UiPart, boolean>;
-const UI_ALL: UiVis = { info: true, dock: true, hud: true, titles: true, overlayText: true, overlay: true, cards: true };
+const UI_ALL: UiVis = { info: true, dock: true, titles: true, cards: true };
+
+/**
+ * Overlays drawn ON TOP of the 3D views (never inside the WebGL camera image).
+ * One central state: every text / overlay component reads it through `effVis`.
+ */
+export type VisKey = 'text' | 'annotations' | 'path' | 'hud' | 'grid';
+export type VisState = Record<VisKey, boolean>;
+export const VIS_DEFAULT: VisState = { text: true, annotations: true, path: true, hud: false, grid: true };
+const VIS_NONE: VisState = { text: false, annotations: false, path: false, hud: false, grid: false };
+
+/** What is actually visible: Clean Cinematic View (or the panel-free Clean View) hides every overlay. */
+export function effVis(s: { vis: VisState; cinematic: boolean; clean: boolean }): VisState {
+  return s.cinematic || s.clean ? VIS_NONE : s.vis;
+}
 
 interface SimState {
   mode: AppMode;
@@ -20,10 +44,8 @@ interface SimState {
   viewMode: ViewMode;
   controlMode: ControlMode;
   rigMode: RigMode;
-  showLabels: boolean;
   interaction: boolean;
   selectedId: string | null;
-  showGuides: boolean;
   demoRunning: boolean;
   /** Second actor (needed for Over the Shoulder). */
   secondActor: boolean;
@@ -35,8 +57,14 @@ interface SimState {
   crowdCount: number;
   /** Composition Lab: subject placement, light look, layers and guide toggles. Null outside the lab. */
   comp: CompState | null;
-  /** Which screen elements are visible. */
+  /** Camera Movement Lab. Null outside the lab. */
+  move: MoveUi | null;
+  /** Which interface panels are visible. */
   ui: UiVis;
+  /** Overlay visibility (text, annotations, camera path, HUD, grid). */
+  vis: VisState;
+  /** Clean Cinematic View: all overlays hidden, panels and controls stay. Reversible. */
+  cinematic: boolean;
   /** Clean View: everything but the 3D workspace and the camera image is hidden. */
   clean: boolean;
 
@@ -48,10 +76,8 @@ interface SimState {
   setViewMode: (v: ViewMode) => void;
   setControlMode: (c: ControlMode) => void;
   setRigMode: (r: RigMode) => void;
-  toggleLabels: () => void;
   toggleInteraction: () => void;
   select: (id: string | null) => void;
-  toggleGuides: () => void;
   setDemoRunning: (b: boolean) => void;
   toggleSecondActor: () => void;
   toggleEquipment: () => void;
@@ -63,7 +89,10 @@ interface SimState {
   resetCast: () => void;
   setCrowd: (n: number) => void;
   setComp: (patch: Partial<CompState>) => void;
+  setMove: (patch: Partial<MoveUi>) => void;
   toggleUi: (k: UiPart) => void;
+  toggleVis: (k: VisKey) => void;
+  setCinematic: (on: boolean) => void;
   showAllUi: () => void;
   toggleClean: (on?: boolean) => void;
 }
@@ -71,9 +100,14 @@ interface SimState {
 const layoutFor = (id: string | null) => (FRAMING_LAYOUTS[id ?? ''] ?? []).map((m) => ({ ...m }));
 const castFor = (id: string | null) => ({ cast: layoutFor(id), crowdCount: CROWD_DEFAULT });
 const castSel = (id: string) => `cast-${id}`;
+const moveFor = (id: string | null, prev: MoveUi | null) => ({
+  move: isMoveId(id) ? { variant: MOVE_MAP[id].variants[0].id, pair: null, live: 'a' as const, speed: prev?.speed ?? 1 } : null,
+});
 const compFor = (id: string | null, prev: CompState | null) => ({ comp: isCompMode(id) ? compStateFor(id, undefined, prev ? { guides: prev.guides } : undefined) : null });
 
-export const TOTAL_SLIDES = 40;
+export const TOTAL_SLIDES = 74;
+/** Final Summary slide (index). */
+export const SUMMARY_SLIDE = 72;
 
 export const useSim = create<SimState>((set, get) => ({
   mode: 'home',
@@ -83,17 +117,18 @@ export const useSim = create<SimState>((set, get) => ({
   viewMode: 'split',
   controlMode: 'manual',
   rigMode: 'tripod',
-  showLabels: true,
   interaction: true,
   selectedId: null,
-  showGuides: true,
   demoRunning: false,
   secondActor: false,
   showEquipment: true,
   cast: [],
   crowdCount: CROWD_DEFAULT,
   comp: null,
+  move: null,
   ui: { ...UI_ALL },
+  vis: { ...VIS_DEFAULT },
+  cinematic: false,
   clean: false,
 
   setMode: (mode) => set({ mode }),
@@ -107,6 +142,7 @@ export const useSim = create<SimState>((set, get) => ({
       selectedId: null,
       ...castFor(presetId),
       ...compFor(presetId, get().comp),
+      ...moveFor(presetId, get().move),
     }),
   backToPresentation: () => {
     const r = get().returnSlide;
@@ -118,19 +154,22 @@ export const useSim = create<SimState>((set, get) => ({
       secondActor: needsSecondActor(presetId),
       ...castFor(presetId),
       ...compFor(presetId, s.comp),
+      ...moveFor(presetId, s.move),
       selectedId: s.selectedId?.startsWith('cast-') || s.selectedId?.startsWith('depth-') ? null : s.selectedId,
     })),
   setViewMode: (viewMode) => set({ viewMode }),
+  setMove: (patch) => set((s) => (s.move ? { move: { ...s.move, ...patch } } : {})),
   toggleUi: (k) => set((s) => ({ ui: { ...s.ui, [k]: !s.ui[k] } })),
-  showAllUi: () => set({ ui: { ...UI_ALL }, clean: false, showLabels: true }),
+  // leaving Cinematic first shows the student's own overlay choices again; "Show All" restores everything
+  toggleVis: (k) => set((s) => (s.cinematic ? { cinematic: false, vis: { ...VIS_NONE, [k]: true } } : { vis: { ...s.vis, [k]: !s.vis[k] } })),
+  setCinematic: (cinematic) => set({ cinematic }),
+  showAllUi: () => set({ ui: { ...UI_ALL }, clean: false, cinematic: false, vis: { ...VIS_DEFAULT, hud: true } }),
   toggleClean: (on) => set((s) => ({ clean: on ?? !s.clean })),
   setControlMode: (controlMode) => set({ controlMode }),
   setRigMode: (rigMode) => set({ rigMode }),
-  toggleLabels: () => set((s) => ({ showLabels: !s.showLabels })),
   toggleInteraction: () =>
     set((s) => ({ interaction: !s.interaction, selectedId: s.interaction ? null : s.selectedId })),
   select: (selectedId) => set({ selectedId }),
-  toggleGuides: () => set((s) => ({ showGuides: !s.showGuides })),
   setDemoRunning: (demoRunning) => set({ demoRunning }),
   toggleSecondActor: () => set((s) => ({ secondActor: !s.secondActor })),
   toggleEquipment: () => set((s) => ({ showEquipment: !s.showEquipment })),

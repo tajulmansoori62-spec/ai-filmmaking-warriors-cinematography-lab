@@ -28,7 +28,8 @@ const SECTIONS: { from: number; name: string }[] = [
   { from: 8, name: 'Shot Sizes' },
   { from: 12, name: 'Camera Framing' },
   { from: 20, name: 'Composition' },
-  { from: 37, name: 'Wrap-Up' },
+  { from: 37, name: 'Camera Movement' },
+  { from: 71, name: 'Wrap-Up' },
 ];
 export const sectionOf = (i: number) => [...SECTIONS].reverse().find((x) => i >= x.from)!.name;
 

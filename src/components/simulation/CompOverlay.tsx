@@ -2,7 +2,7 @@
 // real cinema camera, so the lines, brackets and labels follow the actual rendered image.
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { useSim } from '../../state/store';
+import { useSim, effVis } from '../../state/store';
 import { COMP_MAP, isCompMode, linePolylines, variantOf, type CompVariant } from '../../data/composition';
 import type { Vec3 } from '../../data/presets';
 import { anchors, liveHooks } from '../../three/registry';
@@ -61,6 +61,7 @@ function rate(frac: number, lo: number, hi: number) {
 
 export function CompOverlay({ forceGuides }: { forceGuides?: boolean }) {
   const presetId = useSim((s) => s.presetId);
+  const ev = useSim(effVis);
   const comp = useSim((s) => s.comp);
   const selectedId = useSim((s) => s.selectedId);
   const r = useRef<Reg>({});
@@ -230,10 +231,10 @@ export function CompOverlay({ forceGuides }: { forceGuides?: boolean }) {
     };
   }, []);
 
-  if (!mode || !comp || !variant) return null;
+  if (!mode || !comp || !variant || !ev.annotations) return null;
   const story = mode === 'comp-story';
   return (
-    <svg className="comp-overlay" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
+    <svg className={`comp-overlay${ev.text ? '' : ' no-text'}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
       {comp.grid && (
         <g className="thirds">
           <line x1={W / 3} y1={0} x2={W / 3} y2={H} />

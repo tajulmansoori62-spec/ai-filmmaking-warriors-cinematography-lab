@@ -1,5 +1,7 @@
 // Camera presets for every camera angle and shot size in the syllabus.
 // Subject stands at the world origin, facing +Z. Eye height = 1.63 m.
+import { MOVES } from './movements';
+import { MOVE_INFO } from './moveContent';
 
 export type Vec3 = [number, number, number];
 
@@ -7,7 +9,7 @@ export interface Preset {
   id: string;
   title: string;
   short: string;
-  group: 'Camera Angle' | 'Shot Size' | 'Camera Framing' | 'Restaurant Scene' | 'Composition';
+  group: 'Camera Angle' | 'Shot Size' | 'Camera Framing' | 'Restaurant Scene' | 'Composition' | 'Camera Movement';
   /** Which set the scene shows. Defaults to the studio. */
   scene?: 'studio' | 'restaurant' | 'event' | 'park';
   slide: number; // 0-based slide index that teaches it
@@ -606,6 +608,21 @@ PRESETS.push(
     why: 'Composition, space, lines aur light milkar audience ko emotion feel karwaate hain.',
     effect: 'Same scene, alag arrangement: akelapan, ghabrahat, umeed ya shaanti.',
     position: 'Treatment chuno. Camera, framing aur light teeno badalte hain.',
+  }),
+);
+
+// ---------------------------------------------------------------------------
+// Camera Movement Lab (park set). The movement controller (state/moves.ts) animates these; the
+// position / target here are the first frame of the first variant.
+PRESETS.push(
+  ...MOVES.map((m): Preset => {
+    const s0 = m.sample(0, m.variants[0].id);
+    const c = MOVE_INFO[m.id];
+    return {
+      id: m.id, title: m.title, short: m.short, group: 'Camera Movement', scene: 'park', slide: c.slide,
+      rigMode: m.equip === 'tripod' ? 'tripod' : 'free', position: s0.pos, target: s0.target, focal: s0.focal, fStop: s0.fStop,
+      info: { what: c.what, why: c.why, effect: c.effect, position: c.lab },
+    };
   }),
 );
 

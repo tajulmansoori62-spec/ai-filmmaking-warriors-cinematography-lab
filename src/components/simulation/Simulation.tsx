@@ -1,7 +1,7 @@
 // MODE 02 — Interactive 3D Cinematography Simulation
 import { Suspense, lazy, useEffect, useMemo } from 'react';
 import { ArrowLeftCircle, Columns2, MousePointerClick, MonitorPlay, Box, Lamp, Users } from 'lucide-react';
-import { useSim, type ViewMode } from '../../state/store';
+import { useSim, effVis, type ViewMode } from '../../state/store';
 import { PRESETS, PRESET_MAP } from '../../data/presets';
 import { layout, setHighlight, clearHighlight } from '../../three/registry';
 import { playPreset, press, release, releaseAll, setFast, stopAuto, type Action } from '../../state/rig';
@@ -12,8 +12,10 @@ import { AnnotationSystem } from './AnnotationSystem';
 import { makeTapSelect } from './ObjectSelection';
 import { FramingCompare } from './FramingLabUI';
 import { CompStrip } from './CompLabUI';
-import { CleanBar, DisplayMenu, toggleFullscreen } from './DisplayControls';
+import { CleanBar, DisplayMenu, toggleAllText, toggleCinematic, toggleFullscreen } from './DisplayControls';
 import '../../state/comp';
+import '../../state/moves';
+import { MoveStrip } from './MoveLabUI';
 
 const ThreeDScene = lazy(() => import('./ThreeDScene'));
 
@@ -40,11 +42,20 @@ function useKeyboard() {
       if (e.code === 'Escape') {
         const st = useSim.getState();
         if (st.clean) st.toggleClean(false);
+        else if (st.cinematic) st.setCinematic(false);
         else st.select(null);
         return;
       }
       if (e.code === 'KeyH' && !e.repeat) {
         useSim.getState().toggleClean();
+        return;
+      }
+      if (e.code === 'KeyT' && !e.repeat) {
+        toggleAllText();
+        return;
+      }
+      if (e.code === 'KeyV' && !e.repeat) {
+        toggleCinematic();
         return;
       }
       if (e.code === 'KeyF' && !e.repeat) {
@@ -97,6 +108,8 @@ export default function Simulation() {
   const selectedId = useSim((s) => s.selectedId);
   const ui = useSim((s) => s.ui);
   const clean = useSim((s) => s.clean);
+  const ev = useSim(effVis);
+  const cinematic = useSim((s) => s.cinematic);
   const backToPresentation = useSim((s) => s.backToPresentation);
   const returnSlide = useSim((s) => s.returnSlide);
   const tap = useMemo(() => makeTapSelect('workspace'), []);
@@ -126,6 +139,8 @@ export default function Simulation() {
         'sim',
         `view-${viewMode}`,
         clean && 'clean',
+        !ev.text && 'no-text',
+        cinematic && 'cine',
         ...(Object.keys(ui) as (keyof typeof ui)[]).filter((k) => !ui[k]).map((k) => `hide-${k}`),
       ]
         .filter(Boolean)
@@ -176,6 +191,13 @@ export default function Simulation() {
                 </option>
               ))}
             </optgroup>
+            <optgroup label="Camera Movement Lab">
+              {PRESETS.filter((p) => p.group === 'Camera Movement').map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </optgroup>
             <optgroup label="Restaurant Scene">
               {PRESETS.filter((p) => p.group === 'Restaurant Scene').map((p) => (
                 <option key={p.id} value={p.id}>
@@ -196,7 +218,7 @@ export default function Simulation() {
           <button className={`toggle ${interaction ? 'on' : ''}`} onClick={toggleInteraction} aria-pressed={interaction}>
             <MousePointerClick size={15} /> Object Interaction: {interaction ? 'ON' : 'OFF'}
           </button>
-          <button className={`toggle ${showEquipment ? 'on' : ''}`} onClick={toggleEquipment} aria-pressed={showEquipment}>
+          <button className={`toggle ${showEquipment ? '' : 'on'}`} onClick={toggleEquipment} aria-pressed={!showEquipment}>
             <Lamp size={15} /> {showEquipment ? 'Hide Equipment' : 'Show Equipment'}
           </button>
           <button className={`toggle ${secondActor ? 'on' : ''}`} onClick={toggleSecondActor} aria-pressed={secondActor}>
@@ -229,9 +251,10 @@ export default function Simulation() {
           >
             <AnnotationSystem />
             <ObjectInfoPanel />
-            {preset && <div className="ws-tag">{preset.group} · {preset.title}</div>}
+            {preset && ev.text && <div className="ws-tag">{preset.group} · {preset.title}</div>}
             <FramingCompare />
             <CompStrip />
+            <MoveStrip />
           </div>
         </section>
 

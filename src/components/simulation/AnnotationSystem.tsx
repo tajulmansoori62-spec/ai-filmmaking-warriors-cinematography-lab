@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { anchors, frameHooks, labelText, type Rect } from '../../three/registry';
 import { rig } from '../../state/rig';
-import { useSim } from '../../state/store';
+import { useSim, effVis } from '../../state/store';
 
 type Lod = 'near' | 'mid' | 'always' | 'prop';
 interface LabelDef {
@@ -83,7 +83,9 @@ function isShown(o: THREE.Object3D) {
 }
 
 export function AnnotationSystem() {
-  const showLabels = useSim((s) => s.showLabels);
+  const ev = useSim(effVis);
+  const showLabels = ev.annotations && ev.text;
+  const textOn = ev.text;
   const selectedId = useSim((s) => s.selectedId);
   const interaction = useSim((s) => s.interaction);
   const select = useSim((s) => s.select);
@@ -92,15 +94,15 @@ export function AnnotationSystem() {
   const lineEls = useRef<(SVGLineElement | null)[]>([]);
   const dotEls = useRef<(SVGCircleElement | null)[]>([]);
   const textEls = useRef<(HTMLSpanElement | null)[]>([]);
-  const state = useRef({ showLabels, selectedId });
-  state.current = { showLabels, selectedId };
+  const state = useRef({ showLabels, selectedId, textOn });
+  state.current = { showLabels, selectedId, textOn };
 
   useEffect(() => {
     const v = new THREE.Vector3();
     const camPos = new THREE.Vector3();
     const placed: { x: number; y: number; w: number; h: number }[] = [];
     frameHooks.afterRender = (cam: THREE.PerspectiveCamera, ws: Rect | null) => {
-      const { showLabels: show, selectedId: sel } = state.current;
+      const { showLabels: show, selectedId: sel, textOn: tOn } = state.current;
       placed.length = 0;
       cam.getWorldPosition(camPos);
       const rigDist = camPos.distanceTo(v.set(rig.x, rig.y, rig.z));
@@ -112,7 +114,7 @@ export function AnnotationSystem() {
           line.style.visibility = 'hidden';
           dot.style.visibility = 'hidden';
         };
-        const isSel = !!sel && L.select === sel;
+        const isSel = tOn && !!sel && L.select === sel;
         const a = anchors.get(L.id);
         if (!ws || !a || !isShown(a) || (!show && !isSel)) return hide();
         a.getWorldPosition(v);

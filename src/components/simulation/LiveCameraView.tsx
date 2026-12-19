@@ -1,7 +1,7 @@
 // LIVE CAMERA VIEW panel. The image itself is drawn by the WebGL canvas underneath, exactly inside
 // the `.live-frame` rect (see RenderPipeline). This component adds framing guides, HUD and input.
 import { useRef } from 'react';
-import { useSim } from '../../state/store';
+import { useSim, effVis } from '../../state/store';
 import { PRESET_MAP } from '../../data/presets';
 import { rig, dragRotate, zoomBy, fovFromFocal, exposureEV } from '../../state/rig';
 import { layout } from '../../three/registry';
@@ -16,7 +16,8 @@ export function LiveCameraView() {
   const presetId = useSim((s) => s.presetId);
   const controlMode = useSim((s) => s.controlMode);
   const demoRunning = useSim((s) => s.demoRunning);
-  const showGuides = useSim((s) => s.showGuides);
+  const ev = useSim(effVis);
+  const showGuides = ev.grid;
   const interaction = useSim((s) => s.interaction);
   const preset = presetId ? PRESET_MAP[presetId] : null;
   const drag = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
@@ -77,10 +78,10 @@ export function LiveCameraView() {
             </svg>
           )}
           <CompOverlay />
-          <div className="frame-corners">
+          {ev.hud && <div className="frame-corners">
             <i /><i /><i /><i />
-          </div>
-          <div className="hud hud-top">
+          </div>}
+          {ev.hud && <div className="hud hud-top">
             <span className="hud-badge">{preset ? preset.title.toUpperCase() : 'FREE CAMERA'}</span>
             <Readout
               className="hud-tc"
@@ -91,8 +92,8 @@ export function LiveCameraView() {
                 return `REC  ${p(s / 3600)}:${p((s / 60) % 60)}:${p(s % 60)}:${p(f)}`;
               }}
             />
-          </div>
-          <div className="hud hud-bottom">
+          </div>}
+          {ev.hud && <div className="hud hud-bottom">
             <Readout get={() => `${rig.focal.toFixed(0)}mm`} />
             <Readout get={() => `f/${rig.fStop.toFixed(1)}`} />
             <Readout get={() => `FOCUS ${rig.focus < 10 ? rig.focus.toFixed(2) : rig.focus.toFixed(1)}m`} />
@@ -103,7 +104,7 @@ export function LiveCameraView() {
             <Readout get={() => `TILT ${deg(rig.pitch).toFixed(0)}°`} />
             <Readout get={() => `ROLL ${deg(rig.roll).toFixed(0)}°`} />
             <Readout get={() => `FOV ${fovFromFocal(rig.focal).toFixed(0)}°`} />
-          </div>
+          </div>}
         </div>
       </div>
       <p className="live-hint">Drag = Pan / Tilt · Scroll = Zoom{interaction ? ' · Click = object select' : ''}</p>

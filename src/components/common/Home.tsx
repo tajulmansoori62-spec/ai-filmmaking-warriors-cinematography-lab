@@ -1,6 +1,6 @@
 import { ArrowRight, BookOpen, Box, Presentation as PresIcon, ScrollText } from 'lucide-react';
 import { asset } from '../../assetUrl';
-import { useSim } from '../../state/store';
+import { useSim, SUMMARY_SLIDE, TOTAL_SLIDES } from '../../state/store';
 import { FilmStrip } from '../presentation/Visuals';
 
 export function Home() {
@@ -31,7 +31,7 @@ export function Home() {
             <PresIcon />
             <div>
               <h3>Presentation</h3>
-              <p>{slide > 0 ? `Slide ${slide + 1} se continue karo` : '40 cinematic slides'}</p>
+              <p>{slide > 0 ? `Slide ${slide + 1} se continue karo` : `${TOTAL_SLIDES} cinematic slides`}</p>
             </div>
             <ArrowRight />
           </button>
@@ -51,11 +51,11 @@ export function Home() {
             </div>
             <ArrowRight />
           </button>
-          <button className="home-card" onClick={() => go(38)}>
+          <button className="home-card" onClick={() => go(SUMMARY_SLIDE)}>
             <ScrollText />
             <div>
               <h3>Final Summary</h3>
-              <p>Three fundamentals</p>
+              <p>Five fundamentals</p>
             </div>
             <ArrowRight />
           </button>

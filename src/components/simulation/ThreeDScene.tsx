@@ -14,6 +14,7 @@ import { ParkSet } from './ParkSet';
 import { CompCast } from './CompCast';
 import { IndoorOnly } from '../../three/helpers';
 import { WorkspaceHelpers } from './WorkspaceHelpers';
+import { MoveEquipment } from './MoveEquipment';
 import { CameraController } from './CameraController';
 import { RenderPipeline } from './RenderPipeline';
 
@@ -56,6 +57,7 @@ export default function ThreeDScene() {
       </Suspense>
       <CinemaCamera />
       <WorkspaceHelpers />
+      <MoveEquipment />
       <CameraController />
       <RenderPipeline />
     </Canvas>

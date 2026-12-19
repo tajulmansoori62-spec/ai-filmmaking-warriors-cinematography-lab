@@ -10,6 +10,8 @@ import { Anchor, Selectable } from '../../three/helpers';
 import { useSim } from '../../state/store';
 import { asset } from '../../assetUrl';
 import { sceneOf } from '../../data/presets';
+import { isMoveId, type CastPose } from '../../data/movements';
+import { moveRt } from '../../state/moves';
 
 type V3 = [number, number, number];
 
@@ -26,13 +28,17 @@ function aimBone(bone: THREE.Bone, child: THREE.Object3D, dir: THREE.Vector3) {
   bone.updateWorldMatrix(true, true);
   const a = new THREE.Vector3().setFromMatrixPosition(bone.matrixWorld);
   const b = new THREE.Vector3().setFromMatrixPosition(child.matrixWorld);
-  const cur = b.sub(a).normalize();
+  const cur = b.sub(a);
+  if (!(cur.lengthSq() > 1e-12) || !(dir.lengthSq() > 1e-12)) return; // degenerate (or NaN): keep the pose
+  cur.normalize();
   const delta = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize());
   const worldQ = new THREE.Quaternion();
   bone.getWorldQuaternion(worldQ);
   const parentQ = new THREE.Quaternion();
   bone.parent!.getWorldQuaternion(parentQ);
-  bone.quaternion.copy(parentQ.invert().multiply(delta.multiply(worldQ)));
+  const q = parentQ.invert().multiply(delta.multiply(worldQ));
+  if (!Number.isFinite(q.x + q.y + q.z + q.w)) return;
+  bone.quaternion.copy(q);
   bone.updateWorldMatrix(false, true);
 }
 
@@ -198,8 +204,64 @@ export const ACTRESS: ActorSpec = { url: 'models/actress/actress.gltf.json', tex
 
 /** In the Camera Framing Lab the event cast replaces the two studio actors. */
 function useInEvent() {
-  // the event venue and the Composition park have their own cast
-  return useSim((s) => sceneOf(s.presetId) === 'event' || sceneOf(s.presetId) === 'park');
+  // the event venue and the Composition park have their own cast (the Movement Lab uses the studio actors)
+  return useSim((s) => sceneOf(s.presetId) === 'event' || (sceneOf(s.presetId) === 'park' && !isMoveId(s.presetId)));
+}
+
+const DEG = Math.PI / 180;
+const _q = new THREE.Quaternion();
+const _d = new THREE.Vector3();
+/** Procedural walk cycle on the Rocketbox skeleton (phase in radians, one stride per 2π). */
+function walkPose(a: PreparedActor, phase: number) {
+  a.setPose(false);
+  const root = a.root;
+  root.updateMatrixWorld(true);
+  root.getWorldQuaternion(_q);
+  const bone = (n: string) => root.getObjectByName(n) as THREE.Bone | undefined;
+  const aim = (from: string, to: string, x: number, y: number, z: number) => {
+    const b = bone(from), c = bone(to);
+    if (b && c) aimBone(b, c, _d.set(x, y, z).normalize().applyQuaternion(_q));
+  };
+  const s = Math.sin(phase), c = Math.cos(phase);
+  const swing = 0.42;
+  aim('Bip01_L_Thigh', 'Bip01_L_Calf', 0.05, -1, swing * s);
+  aim('Bip01_L_Calf', 'Bip01_L_Foot', 0.03, -1, swing * s - Math.max(0, c) * 0.6);
+  aim('Bip01_R_Thigh', 'Bip01_R_Calf', -0.05, -1, -swing * s);
+  aim('Bip01_R_Calf', 'Bip01_R_Foot', -0.03, -1, -swing * s - Math.max(0, -c) * 0.6);
+  aim('Bip01_L_UpperArm', 'Bip01_L_Forearm', 0.16, -1, -0.32 * s);
+  aim('Bip01_L_Forearm', 'Bip01_L_Hand', 0.06, -1, 0.3 - 0.2 * s);
+  aim('Bip01_R_UpperArm', 'Bip01_R_Forearm', -0.16, -1, 0.32 * s);
+  aim('Bip01_R_Forearm', 'Bip01_R_Hand', -0.06, -1, 0.3 + 0.2 * s);
+}
+
+/** Places a studio actor where the Movement Lab wants it (position, facing, walk). */
+function useMovePose(a: PreparedActor, g: React.MutableRefObject<THREE.Group>, pick: () => CastPose | null, base: () => { p: V3; r: number }) {
+  const walking = useRef(false);
+  useFrame(() => {
+    const grp = g.current;
+    if (!grp) return;
+    const pose = moveRt.id ? pick() : null;
+    if (pose) {
+      grp.position.set(pose.x, 0, pose.z);
+      grp.rotation.set(0, pose.rot * DEG, 0);
+      if (pose.walk !== undefined) {
+        grp.position.y = -0.022 * (1 - Math.cos(pose.walk * 2)) * 0.5;
+        walkPose(a, pose.walk);
+        walking.current = true;
+      } else if (walking.current) {
+        a.setPose(false);
+        walking.current = false;
+      }
+      return;
+    }
+    if (walking.current) {
+      a.setPose(false);
+      walking.current = false;
+    }
+    const b = base();
+    grp.position.set(...b.p);
+    grp.rotation.set(0, b.r, 0);
+  });
 }
 
 function useSeated(a: { setPose: (b: boolean) => void }) {
@@ -214,8 +276,10 @@ export function MainActor() {
   const seated = useSeated(a);
   useBreath(a.spine, a.spineRest);
   const event = useInEvent();
+  const g = useRef<THREE.Group>(null!);
+  useMovePose(a, g, () => moveRt.a, () => ({ p: seated ? [0, -a.seatDrop, 0] : [0, 0, 0], r: 0 }));
   return (
-    <group position={seated ? [0, -a.seatDrop, 0] : [0, 0, 0]} visible={!event}>
+    <group ref={g} position={seated ? [0, -a.seatDrop, 0] : [0, 0, 0]} visible={!event}>
       <Selectable id="subject">
         <primitive object={a.root} />
         <Anchor id="subject" position={[0.14, 1.82, 0]} />
@@ -233,11 +297,17 @@ export function SecondActor() {
   useBreath(a.spine, a.spineRest, 1.7);
   const g = useRef<THREE.Group>(null!);
   const event = useInEvent();
+  const inMove = useSim((s) => isMoveId(s.presetId));
   useEffect(() => {
-    g.current.visible = on && !event;
-  }, [on, event]);
+    g.current.visible = on && !event && !inMove;
+  }, [on, event, inMove]);
   const pos: V3 = seated ? [0.04, -a.seatDrop, 1.32] : [-0.3, 0, 1.18];
   const rotY = seated ? Math.PI : Math.PI - 0.25;
+  useMovePose(a, g, () => moveRt.b, () => ({ p: pos, r: rotY }));
+  // in the Movement Lab the second actor is on set only when the movement needs her
+  useFrame(() => {
+    if (inMove && g.current) g.current.visible = !!moveRt.b;
+  });
   return (
     <group ref={g} position={pos} rotation={[0, rotY, 0]}>
       <Selectable id="second-actor">

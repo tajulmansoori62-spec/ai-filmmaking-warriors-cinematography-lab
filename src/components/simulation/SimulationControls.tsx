@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { subscribeTick } from '../common/Readout';
 import { FramingDock } from './FramingLabUI';
 import { CompDock } from './CompLabUI';
+import { MoveDock } from './MoveLabUI';
 
 const deg = (r: number) => (r * 180) / Math.PI;
 
@@ -189,6 +190,7 @@ export function SimulationControls() {
 
       <FramingDock />
       <CompDock />
+      <MoveDock />
     </div>
   );
 }

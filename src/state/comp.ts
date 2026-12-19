@@ -103,11 +103,11 @@ export function applyVariant(mode: CompModeId, vid: string, opts: { instant?: bo
 }
 
 /** Called for Composition presets by playPreset (technique select, slide buttons). */
-presetHooks.play = (id) => {
+presetHooks.list.push((id) => {
   if (!isCompMode(id)) return false;
   applyVariant(id, COMP_MAP[id].variants[0].id);
   return true;
-};
+});
 
 export function resetComp() {
   const mode = currentMode();

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useSim } from '../../state/store';
+import { useSim, effVis } from '../../state/store';
 import { sceneOf } from '../../data/presets';
 import {
   BENCH,
@@ -480,9 +480,13 @@ function LampPost({ position, h = 3.3 }: { position: V3; h?: number }) {
   );
 }
 
+// stable fallbacks (outside the Composition Lab the park has no comp state)
+const GAZEBO_FALLBACK: [number, number] = [2.4, -9.2];
+const NO_PROPS: never[] = [];
+
 function Gazebo() {
   const m = mats();
-  const bg = useSim((s) => s.comp?.bg ?? [2.4, -9.2]);
+  const bg = useSim((s) => s.comp?.bg ?? GAZEBO_FALLBACK);
   const bgZ = useSim((s) => s.comp?.bgZ ?? 0);
   const R = 2.1;
   return (
@@ -630,7 +634,7 @@ function LeafCards({ position, seed = 4 }: { position: V3; seed?: number }) {
 }
 
 function VariantProps() {
-  const props = useSim((s) => s.comp?.props ?? []);
+  const props = useSim((s) => s.comp?.props ?? NO_PROPS);
   return (
     <group>
       {props.includes('leaves') && <group scale={0.55}><LeafCards position={[1.15 / 0.55, 1.24 / 0.55, 2.73 / 0.55]} /></group>}
@@ -651,7 +655,8 @@ function FourthWall() {
   useEffect(() => {
     mat.opacity = broken ? 0.05 : 0.14;
   }, [broken, mat]);
-  if (!on) return null;
+  const annot = useSim((st) => effVis(st).annotations);
+  if (!on || !annot) return null;
   return (
     <WorkspaceOnly>
       <group position={[0.05, 1.2, 1.75]}>

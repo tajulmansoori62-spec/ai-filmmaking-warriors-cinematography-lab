@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { rig, ASPECT, fovFromFocal } from '../../state/rig';
 import { Anchor, WorkspaceOnly } from '../../three/helpers';
+import { useSim, effVis } from '../../state/store';
 import { useRef } from 'react';
 
 export function WorkspaceHelpers() {
@@ -29,6 +30,7 @@ export function WorkspaceHelpers() {
   const ring = useRef<THREE.Mesh>(null!);
   const heightAnchor = useRef<THREE.Group>(null!);
   const posAnchor = useRef<THREE.Group>(null!);
+  const helpers = useRef<THREE.Group>(null!);
 
   const e = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []);
   const q = useMemo(() => new THREE.Quaternion(), []);
@@ -36,6 +38,8 @@ export function WorkspaceHelpers() {
   const o = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(() => {
+    // grid & helper lines follow the central visibility state (anchors stay for the labels)
+    if (helpers.current) helpers.current.visible = effVis(useSim.getState()).grid;
     e.set(rig.pitch, rig.yaw, rig.roll, 'YXZ');
     q.setFromEuler(e);
     o.set(rig.x, rig.y, rig.z);
@@ -71,13 +75,15 @@ export function WorkspaceHelpers() {
 
   return (
     <WorkspaceOnly>
-      <primitive object={frustum} />
-      <primitive object={plane} />
-      <primitive object={heightLine} />
-      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.16, 0.19, 48]} />
-        <meshBasicMaterial color="#d46a39" transparent opacity={0.8} />
-      </mesh>
+      <group ref={helpers}>
+        <primitive object={frustum} />
+        <primitive object={plane} />
+        <primitive object={heightLine} />
+        <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.16, 0.19, 48]} />
+          <meshBasicMaterial color="#d46a39" transparent opacity={0.8} />
+        </mesh>
+      </group>
       <group ref={heightAnchor}>
         <Anchor id="camera-height" position={[0, 0, 0]} />
       </group>

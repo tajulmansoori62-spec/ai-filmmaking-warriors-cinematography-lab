@@ -123,7 +123,8 @@ export function CinemaCamera() {
     }
 
     // tripod legs
-    const tripodVisible = useSim.getState().rigMode === 'tripod';
+    const st = useSim.getState();
+    const tripodVisible = st.rigMode === 'tripod' && st.showEquipment;
     tripodBase.current.visible = tripodVisible;
     headParts.current.visible = tripodVisible;
     if (!tripodVisible) return;
